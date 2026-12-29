@@ -1,0 +1,11 @@
+{
+  "id": "pdf",
+  "name": "PDF",
+  "app": "glut",
+  "interface": "0.1.2",
+  "description": "Reads PDF files for the model, page by page: columns, tables, the table of contents, and a scanned page as a picture where the model sees images. It gets the one file asked for, keeps nothing and reaches no network.",
+  "author": "Axiomata Labs",
+  "memory_mib": 512,
+  "rights": ["read-pdf", "pictures"],
+  "provides": ["open-document", "read-document", "show-part"]
+}
