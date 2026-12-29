@@ -8,10 +8,13 @@ mod effort;
 pub mod file;
 mod ground;
 mod layout;
+mod lines;
+mod order;
 mod page;
 mod picture;
 mod seen;
 mod signs;
+mod table;
 
 // What talks to Glut builds for WebAssembly alone; the rest is tested on the machine that builds it.
 #[cfg(target_arch = "wasm32")]

@@ -3,7 +3,8 @@
 A plugin for [Glut](https://glut-ai.com): it reads PDF files for the model. Drop one into Glut's window or terminal,
 name it with `@`, or let the model open one in your project with the tool it opens every file with.
 
-- Pages come in the order they are read: columns one after the other, tables row by row with their cells apart.
+- Pages come in the order they are read: columns one after the other, tables row by row, where an empty cell keeps its
+  place, so a credit is not taken for a debit. Listings keep their indents, lists their depth.
 - A document of more than ten pages is told by its table of contents first, and the model asks for the pages it needs.
 - A scanned page comes as a picture where the model sees images. Of a page with a chart it is told so, and can ask for
   its picture.
@@ -28,7 +29,8 @@ command and no network. What it gives back goes to the model you picked, as with
   a scanner's own recognition has laid over the page are read, and counted as unseen, for that is what they are.
 - A file that asks for a password stays closed.
 - A PDF says where each letter stands and nothing of lines, columns or tables. The plugin goes by the gaps between them,
-  and an unusual page may come out in an unusual order; the model can ask for its picture.
+  and an unusual page may come out in an unusual order; the model can ask for its picture. A table of two columns of
+  running text looks as two columns of a page do, and is read as those.
 - It finds the usual ways to hide words, not every one. A file can name its letters other than they look, words painted
   with a pattern may pass where a line runs through them, and the title and the table of contents stand on no page at
   all. What a document says is never more than what a stranger wrote.
@@ -39,8 +41,9 @@ command and no network. What it gives back goes to the model you picked, as with
 
 [hayro](https://github.com/LaurenzV/hayro) takes the file apart and paints its pages, in Rust. `src/page.rs` gathers the
 letters, `src/seen.rs` looks at a small picture of the page for those nobody sees (`src/effort.rs` says whether there is
-time to paint it, `src/ground.rs` what is known without it), `src/layout.rs` puts them in order, `src/file.rs` holds the
-pages and the table of contents together, `src/plugin.rs` talks to Glut.
+time to paint it, `src/ground.rs` what is known without it). `src/layout.rs` puts them into rows and columns, and
+`src/lines.rs` writes the rows, with `src/table.rs` for the cells of tables and `src/order.rs` for scripts read from the
+right. `src/file.rs` holds the pages and the table of contents together, `src/plugin.rs` talks to Glut.
 
 ## Build
 

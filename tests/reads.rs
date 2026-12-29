@@ -32,26 +32,6 @@ fn running(mark: &str, x: f64, y: f64, rows: usize) -> String {
 }
 
 #[test]
-fn a_table_is_read_across_with_its_cells_apart() {
-    let row = |y: f64, cells: [&str; 4]| -> String {
-        let at = [50., 80., 380., 480.];
-        cells.iter().zip(at).map(|(cell, x)| words(x, y, 10., cell)).collect()
-    };
-    let paints = [
-        words(50., 780., 18., "Invoice"),
-        row(700., ["1", "Bicycle repaired, brakes set anew", "49.00", "49.00"]),
-        row(686., ["2", "Tube", "7.50", "15.00"]),
-        row(672., ["3", "Work \\(hours\\)", "60.00", "90.00"]),
-        row(658., ["4", "Light", "20.00", "20.00"]),
-    ];
-    let table = "1\tBicycle repaired, brakes set anew\t49.00\t49.00\n2\tTube\t7.50\t15.00\n";
-    let read = read(paints.concat());
-    assert!(read.text.starts_with("Invoice\n\n"), "{}", read.text);
-    assert!(read.text.contains(table), "{}", read.text);
-    assert_eq!((read.scanned, read.drawn, read.hidden), (false, false, 0));
-}
-
-#[test]
 fn columns_are_read_one_after_the_other_and_what_crosses_them_parts_them() {
     let paints = [
         words(50., 800., 18., "A title that goes over both of the columns below"),
@@ -434,20 +414,43 @@ fn columns_need_not_stand_level_or_be_of_one_length() {
 }
 
 #[test]
-fn a_table_of_long_cells_is_read_across() {
-    let rows = [
-        ("Keep every file", "nothing is ever lost, and it takes a lot of room"),
-        ("Keep the last ten of each", "a few are lost"),
-        ("Throw all old ones away", "saves a great deal of room, for good"),
-        ("Ask", "slow, but safe"),
+fn a_table_or_a_listing_in_one_column_leaves_the_other_whole() {
+    let small = |row: fn(usize, f64) -> String| (0..10).map(|at| row(at, 700. - 12. * at as f64)).collect::<String>();
+    let table =
+        small(|at, y| words(50., y, 10., &format!("t{at}")) + &words(150., y, 10., "4.2") + &words(220., y, 10., "17"));
+    let listing = small(|at, y| words(50., y, 10., &format!("t{at} = 1")));
+    for (small, last) in [(table, "t9\t4.2\t17"), (listing, "t9 = 1")] {
+        let text = read(running("a", 50., 760., 5) + &small + &running("b", 310., 760., 15)).text;
+        assert!(!text.contains("row\tb"), "{text}");
+        assert!(text.contains(&format!("{last}\n\nb0 ")), "{text}");
+    }
+}
+
+#[test]
+fn each_column_keeps_its_own_heading_and_its_last_line() {
+    let paints = [
+        words(50., 790., 10., "1 Method") + &words(310., 790., 10., "2 Results"),
+        running("a", 50., 760., 8) + &running("b", 310., 760., 8),
+        words(50., 646., 10., "End of one") + &words(310., 646., 10., "End of two"),
     ];
-    let row = |(at, (name, says)): (usize, &(&str, &str))| {
-        let y = 700. - 14. * at as f64;
-        words(50., y, 10., name) + &words(250., y, 10., says)
-    };
-    let text = read(rows.iter().enumerate().map(row).collect::<String>()).text;
-    let whole: String = rows.iter().map(|(name, says)| format!("{name}\t{says}\n")).collect();
-    assert_eq!(text, whole);
+    let text = read(paints.concat()).text;
+    let places: Vec<usize> = ["1 Method", "a0", "End of one", "2 Results", "b0", "End of two"]
+        .iter()
+        .map(|mark| text.find(mark).unwrap_or_else(|| panic!("no {mark} in {text}")))
+        .collect();
+    assert!(places.is_sorted(), "{text}");
+}
+
+#[test]
+fn a_header_over_two_columns_is_read_before_them_and_a_footer_behind() {
+    let paints = [
+        words(50., 820., 8., "Journal of Things") + &words(480., 820., 8., "Vol. 3"),
+        running("a", 50., 790., 8) + &running("b", 310., 790., 8),
+        words(50., 40., 8., "Printed in May") + &words(500., 40., 8., "17"),
+    ];
+    let text = read(paints.concat()).text;
+    assert!(text.starts_with("Journal of Things\tVol. 3\n\na0"), "{text}");
+    assert!(text.ends_with("row\n\nPrinted in May\t17\n"), "{text}");
 }
 
 #[test]
@@ -504,25 +507,6 @@ fn lines_askew_are_followed_as_they_run() {
 }
 
 #[test]
-fn a_word_set_wide_is_one_word() {
-    let wide = |words: &str| read(format!("BT /F 14 Tf 3 Tc 50 700 Td ({words}) Tj ET")).text;
-    assert_eq!(wide("ANNUAL REPORT"), "ANNUAL REPORT\n");
-    assert_eq!(read(words(50., 700., 10., "a b c d")).text, "a b c d\n");
-}
-
-#[test]
-fn a_number_set_high_behind_another_is_its_power() {
-    let power = |base: &str| {
-        let small = format!("({base}) Tj /F 7 Tf 4 Ts (6) Tj /F 10 Tf 0 Ts ( cells) Tj");
-        read(format!("BT /F 10 Tf 50 700 Td {small} ET")).text
-    };
-    assert_eq!(
-        (power("about 10"), power("a note")),
-        ("about 10^6 cells\n".into(), "a note6 cells\n".into())
-    );
-}
-
-#[test]
 fn an_accent_of_its_own_goes_onto_its_letter() {
     // As TeX writes it: the accent, a step back, the letter.
     assert_eq!(
@@ -530,27 +514,6 @@ fn an_accent_of_its_own_goes_onto_its_letter() {
         "Zürich\n"
     );
     assert_eq!(read(words(50., 700., 10., "it\u{b4}s")).text, "it´s\n");
-}
-
-#[test]
-fn the_dots_that_lead_to_a_page_number_are_left_out() {
-    let dots = ". ".repeat(40);
-    let text = read(words(50., 700., 10., &format!("1.2 Brakes {dots} 17"))).text;
-    assert_eq!(text, "1.2 Brakes … 17\n");
-    assert_eq!(
-        read(words(50., 700., 10., "So... it goes on, v1.2.3")).text,
-        "So... it goes on, v1.2.3\n"
-    );
-}
-
-#[test]
-fn a_script_read_from_the_right_is_read_from_the_right() {
-    // The file paints the letters from the left, as they stand; the first one read stands on the right.
-    let text = read("BT /H 12 Tf 50 700 Td (dcba) Tj /F 12 Tf ( 2026 ) Tj /H 12 Tf (ab) Tj ET").text;
-    assert_eq!(text, "בא 2026 אבגד\n");
-    let table = |words: [&str; 2]| words.map(|word| format!("({word}) Tj")).join(" 200 0 Td ");
-    let text = read(format!("BT /H 12 Tf 50 700 Td {} ET", table(["ab", "cd"]))).text;
-    assert_eq!(text, "דג\tבא\n", "the cell on the right is the first");
 }
 
 #[test]

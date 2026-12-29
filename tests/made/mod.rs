@@ -1,5 +1,8 @@
 //! PDF files written by hand, so each test shows on which marks of a page it stands.
 
+// Each file of tests uses some of it.
+#![allow(dead_code)]
+
 /// A page: what is painted on it, and what its dictionary says beside.
 pub struct Sheet {
     pub paints: String,
@@ -8,8 +11,8 @@ pub struct Sheet {
     pub brings: String,
 }
 
-/// A page of A4's width and height, with the typefaces `/F` (Helvetica), `/B` (its bold) and `/V` (written from above,
-/// two bytes a letter).
+/// A page of A4's width and height, with the typefaces `/F` (Helvetica), `/B` (its bold), `/C` (Courier), `/H` (Hebrew)
+/// and `/V` (written from above, two bytes a letter).
 pub fn sheet(paints: impl Into<String>) -> Sheet {
     Sheet {
         paints: paints.into(),
@@ -39,7 +42,7 @@ pub fn free(sheets: usize) -> usize {
     page(sheets)
 }
 
-const FIRST_PAGE: usize = 9;
+const FIRST_PAGE: usize = 10;
 
 /// A file of `sheets`. `root` is said in its catalog, `trailer` in its trailer, and `more` are objects from [`free`]
 /// on.
@@ -64,11 +67,12 @@ pub fn file(sheets: &[Sheet], root: &str, trailer: &str, more: &[String]) -> Vec
             "",
             "1 begincodespacerange <0000> <FFFF> endcodespacerange 1 beginbfrange <0020> <007E> <0020> endbfrange",
         ),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>".to_owned(),
     ];
     for (at, sheet) in sheets.iter().enumerate() {
         let content = page(at) + 1;
         objects.push(format!(
-            "<< /Type /Page /Parent 2 0 R {} /Resources << /Font << /F 3 0 R /B 4 0 R /H 5 0 R /V 6 0 R >> {} >> \
+            "<< /Type /Page /Parent 2 0 R {} /Resources << /Font << /F 3 0 R /B 4 0 R /H 5 0 R /V 6 0 R /C 9 0 R >> {} >> \
              /Contents {content} 0 R >>",
             sheet.says, sheet.brings
         ));
